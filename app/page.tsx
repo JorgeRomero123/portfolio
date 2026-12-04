@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs';
 import path from 'path';
-import { Familjen_Grotesk, Newsreader, JetBrains_Mono } from 'next/font/google';
+import { Familjen_Grotesk, Newsreader } from 'next/font/google';
 import BuildingExperience, { type FramedPhoto, type Panorama } from '@/components/building/BuildingExperience';
 import game from '@/content/the-game.json';
 import { getGalleryData } from '@/lib/content';
@@ -13,7 +13,6 @@ import type { Photo360Data } from '@/lib/types';
 
 const familjen = Familjen_Grotesk({ subsets: ['latin'] });
 const newsreader = Newsreader({ subsets: ['latin'], axes: ['opsz'] });
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['500', '700'] });
 
 /** Six landscape photos for the gallery wall: one from each place first, then the rest in order. */
 async function getFramedPhotos(): Promise<FramedPhoto[]> {
@@ -58,7 +57,8 @@ export default async function Home() {
       fonts={{
         display: familjen.style.fontFamily,
         body: newsreader.style.fontFamily,
-        mono: mono.style.fontFamily,
+        // JetBrains Mono is loaded once in app/layout.tsx and exposed as this variable.
+        mono: 'var(--font-jetbrains-mono), ui-monospace, monospace',
       }}
     />
   );
