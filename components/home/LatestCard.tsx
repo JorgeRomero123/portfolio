@@ -9,7 +9,7 @@ import { AO, ArtOverlayLogo } from '@/components/artoverlay/brand';
  * Art Overlay's own two families, loaded only for this card: Bricolage for
  * everything that is read, Knewave for the one brush line.
  */
-const bricolage = Bricolage_Grotesque({ subsets: ['latin'], weight: ['500', '700'] });
+const bricolage = Bricolage_Grotesque({ subsets: ['latin'] });
 const knewave = Knewave({ subsets: ['latin'], weight: '400' });
 
 

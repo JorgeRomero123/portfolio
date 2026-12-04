@@ -9,7 +9,7 @@ import { C } from '@/components/illustration/ink';
  * as a real billboard rather than a card.
  */
 
-const bricolage = Bricolage_Grotesque({ subsets: ['latin'], weight: ['500', '700', '800'] });
+const bricolage = Bricolage_Grotesque({ subsets: ['latin'] });
 const knewave = Knewave({ subsets: ['latin'], weight: '400' });
 
 const INK = '#1B1B1B';

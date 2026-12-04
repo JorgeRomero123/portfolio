@@ -3,7 +3,7 @@ import { Familjen_Grotesk, Newsreader } from 'next/font/google';
 import Ruleta from '@/components/cumple-abi/Ruleta';
 import AbiPintando from '@/components/cumple-abi/AbiPintando';
 
-const display = Familjen_Grotesk({ subsets: ['latin'], weight: ['500', '700'], variable: '--font-abi-display' });
+const display = Familjen_Grotesk({ subsets: ['latin'], variable: '--font-abi-display' });
 const body = Newsreader({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-abi-body' });
 
 export const metadata: Metadata = {
