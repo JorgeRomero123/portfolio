@@ -1,5 +1,6 @@
 import { christmasEffects } from './christmas';
 import { clear, rand, rgba } from './kit';
+import { weddingEffects } from './wedding';
 import type { Surface } from './model';
 
 /**
@@ -350,6 +351,7 @@ export const effects: Record<string, Effect> = {
   none(ctx, w, h) { clear(ctx, w, h); },
 
   ...christmasEffects,
+  ...weddingEffects,
 };
 
 export const EFFECT_SECTIONS: { title: string; effects: [string, string][] }[] = [
@@ -361,6 +363,10 @@ export const EFFECT_SECTIONS: { title: string; effects: [string, string][] }[] =
     ['ghosts', 'Ghosts'], ['catrinas', 'Catrinas'], ['shadow', 'Running shadow'], ['windows', 'Window light'], ['lightning', 'Lightning'], ['eyes', 'Eyes'],
     ['slime', 'Slime'], ['static', 'TV static'], ['text', 'Text'],
   ] },
+  { title: 'Boda', effects: [
+    ['wedding-title', 'Título Melissa & Eduardo'], ['wedding-monogram', 'Monograma'],
+    ['wedding-hearts', 'Corazones'], ['wedding-confetti', 'Confeti'],
+  ] },
   { title: 'Basics', effects: [
     ['outline', 'Neon outline'], ['color', 'Colour'], ['rainbow', 'Rainbow'], ['white', 'White'], ['none', 'Off'], ['media', 'Image / video'],
   ] },
@@ -370,4 +376,5 @@ export const EFFECT_SECTIONS: { title: string; effects: [string, string][] }[] =
 export const EFFECT_COLORS: Record<string, string> = {
   snow: '#ffffff', snowflakes: '#7fd3ff', stars: '#ffd166', reindeer: '#ff2a2a',
   santa: '#ffd166', sleigh: '#ffd166', greeting: '#ffd166', catrinas: '#ff7a1a',
+  'wedding-title': '#e8b86d', 'wedding-monogram': '#e8b86d', 'wedding-hearts': '#f7b7c5', 'wedding-confetti': '#e8b86d',
 };
