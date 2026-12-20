@@ -1,0 +1,43 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { Familjen_Grotesk, Newsreader } from 'next/font/google';
+import { auth } from '@/lib/auth';
+import PanelAdmin from '@/components/posada-primas/PanelAdmin';
+
+const display = Familjen_Grotesk({ subsets: ['latin'], variable: '--font-posada-display' });
+const body = Newsreader({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-posada-body' });
+
+export const metadata: Metadata = {
+  title: 'Posada Primas 2026 · Panel',
+  robots: { index: false, follow: false },
+};
+
+export default async function PosadaPrimasAdminPage() {
+  if (!(await auth())) redirect('/admin/login');
+
+  return (
+    <div
+      className={`${display.variable} ${body.variable} min-h-screen bg-[#F4EDE1] text-[#1B1B1B]`}
+      style={{
+        fontFamily: 'var(--font-posada-body), serif',
+        backgroundImage: 'radial-gradient(rgba(27,27,27,0.09) 1px, transparent 1.2px)',
+        backgroundSize: '14px 14px',
+      }}
+    >
+      <div className="mx-auto max-w-xl px-4 pb-16 pt-8">
+        <h1
+          className="text-4xl font-bold leading-[0.95] text-[#B3261E]"
+          style={{ fontFamily: 'var(--font-posada-display), sans-serif' }}
+        >
+          Posada Primas 2026
+        </h1>
+        <p className="mt-2 text-lg italic leading-snug">
+          Nomina a las personas en cada categoría. Solo las categorías con nominadas salen en la boleta.
+        </p>
+        <div className="mt-6">
+          <PanelAdmin />
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Familjen_Grotesk, Newsreader } from 'next/font/google';
-import ContadorVotos from '@/components/posada-primas/ContadorVotos';
+import Boleta from '@/components/posada-primas/Boleta';
 
 const display = Familjen_Grotesk({ subsets: ['latin'], variable: '--font-posada-display' });
 const body = Newsreader({ subsets: ['latin'], style: ['normal', 'italic'], variable: '--font-posada-body' });
@@ -8,8 +8,8 @@ const body = Newsreader({ subsets: ['latin'], style: ['normal', 'italic'], varia
 // Página privada: no está en la navegación ni en robots.txt (ahí cualquiera vería la ruta).
 // El noindex basta para que los buscadores no la listen.
 export const metadata: Metadata = {
-  title: 'Posada Primas 2026 · Conteo de votos',
-  description: 'Conteo de votos de la Posada Primas 2026.',
+  title: 'Posada Primas 2026 · ¡Vota por tus favoritas!',
+  description: 'Boleta de la Posada Primas 2026.',
   robots: {
     index: false,
     follow: false,
@@ -40,10 +40,10 @@ export default function PosadaPrimasPage() {
         ))}
       </div>
 
-      <div className="mx-auto max-w-xl px-4 pb-16 pt-8">
+      <div id="posada-arriba" className="mx-auto max-w-xl px-4 pb-16 pt-8">
         <header className="text-center">
           <span className="inline-block -rotate-2 rounded-md border-[3px] border-[#1B1B1B] bg-[#E5A23C] px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest shadow-[3px_3px_0_#1B1B1B]">
-            Conteo de votos
+            ¡Vota por tus favoritas!
           </span>
           <h1
             className="mt-4 text-5xl font-bold leading-[0.95] text-[#B3261E] sm:text-6xl"
@@ -56,12 +56,12 @@ export default function PosadaPrimasPage() {
             </span>
           </h1>
           <p className="mt-4 text-lg italic leading-snug">
-            Agrega a las participantes, nomínalas en sus categorías y suma un voto con cada papelito.
+            Elige a tu favorita en cada categoría. Los resultados se dan a conocer en la posada.
           </p>
         </header>
 
         <div className="mt-8">
-          <ContadorVotos />
+          <Boleta />
         </div>
       </div>
     </div>
