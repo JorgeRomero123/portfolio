@@ -18,6 +18,11 @@ export const IDS_CATEGORIAS = new Set(CATEGORIAS.map((c) => c.id));
 export type Nominadas = Record<string, string[]>;
 export type Boleta = { nombre: string; votos: Record<string, string>; actualizado: string };
 
+/** Para comparar nombres: sin mayúsculas, acentos ni espacios de más ("Ána  López" = "ana lopez"). */
+export function claveNombre(n: string): string {
+  return n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim().replace(/\s+/g, ' ');
+}
+
 /** Nombres: sin espacios de más y de 1 a 60 caracteres. null si no sirve. */
 export function limpiarNombre(v: unknown): string | null {
   if (typeof v !== 'string') return null;
@@ -160,4 +165,39 @@ export async function reclamarPanel(): Promise<{ clave: string } | 'tomado' | nu
   // Ya existe el archivo: alguien ya reclamó el panel.
   if (/exist|duplicate/i.test(error.message) || (await leerJson(db, LLAVE_PANEL))) return 'tomado';
   return null;
+}
+
+// ── Conteo con nombres libres ───────────────────────────────────────────────────────────────
+// Cada quien puede escribir el nombre que quiera, así que se agrupan por claveNombre y se muestra
+// la forma de la nominada si existe, o la primera que alguien escribió.
+
+/** resultados[categoria][nombre] = votos. Las nominadas salen aunque tengan 0. */
+export function contar(nominadas: Nominadas, boletas: Boleta[]): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const categoria of IDS_CATEGORIAS) {
+    const grupos = new Map<string, { nombre: string; n: number }>();
+    for (const p of nominadas[categoria] ?? []) grupos.set(claveNombre(p), { nombre: p, n: 0 });
+    for (const b of boletas) {
+      const voto = b.votos[categoria];
+      if (typeof voto !== 'string' || !voto.trim()) continue;
+      const k = claveNombre(voto);
+      const g = grupos.get(k) ?? { nombre: voto.trim(), n: 0 };
+      g.n += 1;
+      grupos.set(k, g);
+    }
+    out[categoria] = Object.fromEntries([...grupos.values()].map((g) => [g.nombre, g.n]));
+  }
+  return out;
+}
+
+/** Todos los nombres que ya existen (nominadas y escritos por alguien), sin repetir, en orden alfabético. */
+export function nombresConocidos(nominadas: Nominadas, boletas: Boleta[]): string[] {
+  const vistos = new Map<string, string>();
+  for (const p of Object.values(nominadas).flat()) vistos.set(claveNombre(p), p);
+  for (const b of boletas) {
+    for (const v of Object.values(b.votos)) {
+      if (typeof v === 'string' && v.trim() && !vistos.has(claveNombre(v))) vistos.set(claveNombre(v), v.trim());
+    }
+  }
+  return [...vistos.values()].sort((a, b) => a.localeCompare(b, 'es'));
 }

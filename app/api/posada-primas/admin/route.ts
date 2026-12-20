@@ -6,6 +6,7 @@ import {
   cambiarNominada,
   claveValida,
   leerBoletas,
+  contar,
   leerNominadas,
   limpiarNombre,
 } from '@/lib/posada-primas';
@@ -21,16 +22,7 @@ export async function GET(req: NextRequest) {
   const [nominadas, boletas] = await Promise.all([leerNominadas(), leerBoletas()]);
   if (!nominadas || !boletas) return unavailable();
 
-  const resultados: Record<string, Record<string, number>> = {};
-  for (const [categoria, personas] of Object.entries(nominadas)) {
-    resultados[categoria] = Object.fromEntries(personas.map((p) => [p, 0]));
-  }
-  for (const boleta of boletas) {
-    for (const [categoria, persona] of Object.entries(boleta.votos)) {
-      // Si quitaste a alguien de una categoría, sus votos ahí dejan de contar.
-      if (resultados[categoria] && persona in resultados[categoria]) resultados[categoria][persona] += 1;
-    }
-  }
+  const resultados = contar(nominadas, boletas);
 
   const votantes = boletas
     .map(({ nombre, actualizado }) => ({ nombre, actualizado }))

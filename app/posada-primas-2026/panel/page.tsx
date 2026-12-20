@@ -31,7 +31,7 @@ export default function PosadaPrimasPanelPage() {
           Posada Primas 2026 · Panel
         </h1>
         <p className="mt-2 text-lg italic leading-snug">
-          Nomina a las personas en cada categoría. Solo las categorías con nominadas salen en la boleta.
+          Aquí ves quién va ganando. Los nombres que sugieras salen en la boleta para tocarlos rápido; la gente también puede escribir otros.
         </p>
         <div className="mt-6">
           <PanelAdmin />
