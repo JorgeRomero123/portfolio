@@ -9,7 +9,6 @@ import { DISPLAY, FONDOS } from './estilo';
 const LLAVE_VOTANTE = 'posada-primas-2026:votante';
 const LLAVE_NOMBRE = 'posada-primas-2026:nombre';
 
-type Nominadas = Record<string, string[]>;
 type Estado = 'cargando' | 'sin-servicio' | 'votando' | 'enviando' | 'gracias';
 
 function idDelTelefono(): string {
@@ -31,7 +30,7 @@ function idDelTelefono(): string {
 
 export default function Boleta() {
   const [estado, setEstado] = useState<Estado>('cargando');
-  const [nominadas, setNominadas] = useState<Nominadas>({});
+  const [nombres, setNombres] = useState<string[]>([]);
   const [nombre, setNombre] = useState('');
   const [votos, setVotos] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -45,9 +44,9 @@ export default function Boleta() {
     } catch {}
     fetch(`/api/posada-primas?votante=${encodeURIComponent(id)}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d: { nominadas: Nominadas; miBoleta: { nombre: string; votos: Record<string, string> } | null }) => {
+      .then((d: { nombres: string[]; miBoleta: { nombre: string; votos: Record<string, string> } | null }) => {
         setVotante(id);
-        setNominadas(d.nominadas);
+        setNombres(d.nombres);
         setNombre(d.miBoleta?.nombre ?? nombreGuardado);
         setVotos(d.miBoleta?.votos ?? {});
         setEstado(d.miBoleta ? 'gracias' : 'votando');
@@ -55,8 +54,18 @@ export default function Boleta() {
       .catch(() => setEstado('sin-servicio'));
   }, []);
 
-  const categorias = CATEGORIAS.filter((c) => (nominadas[c.id]?.length ?? 0) > 0);
-  const elegidas = categorias.filter((c) => votos[c.id]).length;
+  const categorias = CATEGORIAS;
+  const elegidas = categorias.filter((c) => votos[c.id]?.trim()).length;
+  // Sugerencias para una categoría: los nombres que ya existen más los que esta persona escribió
+  // en las otras categorías (la propia no, para no sugerir lo que va tecleando).
+  const sugerenciasPara = (categoriaId: string) => {
+    const lista = [...nombres];
+    for (const [cat, v] of Object.entries(votos)) {
+      const n = v.trim();
+      if (cat !== categoriaId && n && !lista.some((s) => igual(s, n))) lista.push(n);
+    }
+    return lista;
+  };
 
   async function enviar() {
     setError(null);
@@ -66,7 +75,7 @@ export default function Boleta() {
       return;
     }
     if (elegidas === 0) {
-      setError('Elige a alguien en al menos una categoría.');
+      setError('Escribe o elige un nombre en al menos una categoría.');
       return;
     }
     setEstado('enviando');
@@ -98,14 +107,6 @@ export default function Boleta() {
     return (
       <Aviso titulo="La votación no está disponible ahorita">
         Intenta de nuevo en un ratito. Si sigue igual, avísale a Jorge.
-      </Aviso>
-    );
-  }
-
-  if (categorias.length === 0) {
-    return (
-      <Aviso titulo="Todavía no hay nominadas">
-        Jorge está armando la boleta. Vuelve a abrir este link en un ratito.
       </Aviso>
     );
   }
@@ -160,7 +161,9 @@ export default function Boleta() {
           maxLength={60}
           className="mt-2 w-full rounded-md border-[3px] border-[#1B1B1B] bg-white px-3 py-2 text-lg outline-none focus:shadow-[3px_3px_0_#1B1B1B]"
         />
-        <p className="mt-2 text-sm opacity-70">Toca a tu favorita en cada categoría. Puedes dejar alguna en blanco.</p>
+        <p className="mt-2 text-sm opacity-70">
+          En cada categoría toca un nombre o escribe el de quien quieras. Puedes dejar alguna en blanco.
+        </p>
       </section>
 
       {categorias.map((c, i) => (
@@ -180,34 +183,19 @@ export default function Boleta() {
               <p className="mt-0.5 text-sm leading-snug">{c.descripcion}</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 p-3">
-            {nominadas[c.id].map((p) => {
-              const elegida = votos[c.id] === p;
-              return (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={elegida}
-                  onClick={() =>
-                    setVotos((v) => {
-                      const nuevo = { ...v };
-                      if (elegida) delete nuevo[c.id];
-                      else nuevo[c.id] = p;
-                      return nuevo;
-                    })
-                  }
-                  className={`rounded-full border-[3px] border-[#1B1B1B] px-4 py-2 text-lg transition-transform ${
-                    elegida
-                      ? 'bg-[#3F8F45] font-bold text-white shadow-[3px_3px_0_#1B1B1B]'
-                      : 'bg-white active:scale-95'
-                  }`}
-                >
-                  {elegida && '✓ '}
-                  {p}
-                </button>
-              );
-            })}
-          </div>
+          <EleccionNombre
+            id={c.id}
+            valor={votos[c.id] ?? ''}
+            sugerencias={sugerenciasPara(c.id)}
+            onCambiar={(n) =>
+              setVotos((v) => {
+                const nuevo = { ...v };
+                if (n) nuevo[c.id] = n;
+                else delete nuevo[c.id];
+                return nuevo;
+              })
+            }
+          />
         </fieldset>
       ))}
 
@@ -230,6 +218,73 @@ export default function Boleta() {
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Mismo nombre aunque cambien mayúsculas, acentos o espacios. */
+function igual(a: string, b: string) {
+  const k = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim().replace(/\s+/g, ' ');
+  return k(a) === k(b);
+}
+
+function EleccionNombre({
+  id,
+  valor,
+  sugerencias,
+  onCambiar,
+}: {
+  id: string;
+  valor: string;
+  sugerencias: string[];
+  onCambiar: (nombre: string) => void;
+}) {
+  const elegida = valor.trim();
+  // Lo que se tecleó a mano se ve en el campo; si se tocó un nombre de la lista, el campo queda vacío.
+  const [escrito, setEscrito] = useState(() => (elegida && !sugerencias.some((s) => s === valor) ? valor : ''));
+
+  return (
+    <div className="space-y-3 p-3">
+      {sugerencias.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {sugerencias.map((p) => {
+            const activa = !!elegida && igual(p, elegida);
+            return (
+              <button
+                key={p}
+                type="button"
+                aria-pressed={activa}
+                onClick={() => {
+                  setEscrito('');
+                  onCambiar(activa ? '' : p);
+                }}
+                className={`rounded-full border-[3px] border-[#1B1B1B] px-4 py-2 text-lg transition-transform ${
+                  activa ? 'bg-[#3F8F45] font-bold text-white shadow-[3px_3px_0_#1B1B1B]' : 'bg-white active:scale-95'
+                }`}
+              >
+                {activa && '✓ '}
+                {p}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <label htmlFor={`otro-${id}`} className="sr-only">
+        Escribe un nombre
+      </label>
+      <input
+        id={`otro-${id}`}
+        value={escrito}
+        onChange={(ev) => {
+          setEscrito(ev.target.value);
+          onCambiar(ev.target.value);
+        }}
+        placeholder={sugerencias.length > 0 ? 'O escribe otro nombre' : 'Escribe un nombre'}
+        maxLength={60}
+        autoComplete="off"
+        enterKeyHint="done"
+        className="w-full rounded-md border-2 border-[#1B1B1B] bg-white px-3 py-2 text-lg outline-none focus:shadow-[3px_3px_0_#1B1B1B]"
+      />
     </div>
   );
 }

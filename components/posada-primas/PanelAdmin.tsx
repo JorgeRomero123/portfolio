@@ -271,10 +271,14 @@ function TarjetaAdmin({
   onCambiar: (accion: 'nominar' | 'quitar', persona: string) => void;
 }) {
   const [nombre, setNombre] = useState('');
-  const max = Math.max(0, ...nominadas.map((p) => conteo[p] ?? 0));
-  const total = nominadas.reduce((s, p) => s + (conteo[p] ?? 0), 0);
+  // En el conteo vienen las nominadas y también los nombres que la gente escribió.
+  const nombres = Object.keys(conteo).length > 0 ? Object.keys(conteo) : nominadas;
+  const max = Math.max(0, ...nombres.map((p) => conteo[p] ?? 0));
+  const total = nombres.reduce((s, p) => s + (conteo[p] ?? 0), 0);
   const disponibles = todas.filter((p) => !nominadas.includes(p));
-  const ordenadas = verResultados ? [...nominadas].sort((a, b) => (conteo[b] ?? 0) - (conteo[a] ?? 0)) : nominadas;
+  const ordenadas = verResultados
+    ? [...nombres].sort((a, b) => (conteo[b] ?? 0) - (conteo[a] ?? 0))
+    : nombres.filter((p) => nominadas.includes(p));
 
   return (
     <section className="rounded-lg border-[3px] border-[#1B1B1B] bg-[#FFF9EF] shadow-[4px_4px_0_#1B1B1B]">
@@ -296,8 +300,8 @@ function TarjetaAdmin({
       </header>
 
       <div className="space-y-3 p-3">
-        {nominadas.length === 0 ? (
-          <p className="text-base italic opacity-70">Sin nominadas. Esta categoría no sale en la boleta.</p>
+        {ordenadas.length === 0 ? (
+          <p className="text-base italic opacity-70">Sin nombres todavía. La gente puede escribir el que quiera.</p>
         ) : (
           <ul className="space-y-2">
             {ordenadas.map((p) => {
@@ -317,18 +321,18 @@ function TarjetaAdmin({
                       {votos}
                     </span>
                   )}
+                  {nominadas.includes(p) && (
                   <button
                     type="button"
                     disabled={ocupado}
-                    onClick={() => {
-                      if (votos > 0 && !window.confirm(`${p} tiene ${votos} voto(s) aquí. Si la quitas, dejan de contar. ¿Quitarla?`)) return;
-                      onCambiar('quitar', p);
-                    }}
-                    aria-label={`Quitar a ${p} de ${categoria.nombre}`}
+                    title="Quitar de las sugerencias"
+                    onClick={() => onCambiar('quitar', p)}
+                    aria-label={`Quitar a ${p} de las sugerencias de ${categoria.nombre}`}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm opacity-60 hover:bg-[#1B1B1B]/10 hover:opacity-100 disabled:opacity-30"
                   >
                     ✕
                   </button>
+                  )}
                 </li>
               );
             })}
@@ -362,13 +366,13 @@ function TarjetaAdmin({
           }}
         >
           <label htmlFor={`nominar-${categoria.id}`} className="sr-only">
-            Nominar a alguien nuevo en {categoria.nombre}
+            Sugerir a alguien en {categoria.nombre}
           </label>
           <input
             id={`nominar-${categoria.id}`}
             value={nombre}
             onChange={(ev) => setNombre(ev.target.value)}
-            placeholder="Nombre nuevo"
+            placeholder="Sugerir un nombre"
             maxLength={60}
             autoComplete="off"
             className="min-w-0 flex-1 rounded-md border-2 border-[#1B1B1B] bg-white px-3 py-2 text-base outline-none"
@@ -379,7 +383,7 @@ function TarjetaAdmin({
             className="shrink-0 rounded-md border-2 border-[#1B1B1B] bg-[#3F8F45] px-3 py-2 font-bold text-white disabled:opacity-50"
             style={DISPLAY}
           >
-            Nominar
+            Sugerir
           </button>
         </form>
       </div>
