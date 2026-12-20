@@ -43,13 +43,6 @@ export default async function AdminDashboardPage() {
       icon: '🏘️',
       color: 'from-green-500 to-emerald-500',
     },
-    {
-      title: 'Posada Primas 2026',
-      description: 'Nominadas, resultados y link para votar',
-      href: '/admin/posada-primas',
-      icon: '🎄',
-      color: 'from-red-500 to-green-600',
-    },
   ];
 
   return (

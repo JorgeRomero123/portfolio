@@ -6,7 +6,7 @@
 //   votos/<votante>.json  → { nombre, votos: { categoria: persona }, actualizado }
 // Una boleta por archivo, así dos personas votando al mismo tiempo no se pisan.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getDb } from '@/lib/the-game-leaderboard';
+import { getDb, newToken, sha256 } from '@/lib/the-game-leaderboard';
 import { CATEGORIAS } from '@/components/posada-primas/categorias';
 
 const BUCKET = 'posada-primas-2026';
@@ -126,4 +126,38 @@ export async function borrarBoletas(): Promise<boolean> {
     const { error: e } = await db.storage.from(BUCKET).remove(data.map((f) => `${CARPETA_VOTOS}/${f.name}`));
     if (e) return false;
   }
+}
+
+// ── Llave del panel ─────────────────────────────────────────────────────────────────────────
+// Sin login: la primera vez que alguien abre el panel, el servidor inventa una clave, guarda
+// solo su hash y se la da a ese teléfono. Después, el panel solo abre con esa clave.
+const LLAVE_PANEL = 'panel.json';
+
+/** true si `clave` es la del panel. */
+export async function claveValida(clave: string | null): Promise<boolean> {
+  if (!clave || clave.length < 16 || clave.length > 128) return false;
+  const db = await almacen();
+  if (!db) return false;
+  const guardada = await leerJson<{ hash: string }>(db, LLAVE_PANEL);
+  return !!guardada && guardada.hash === sha256(clave);
+}
+
+/**
+ * Le da la clave del panel a quien llegue primero. 'tomado' si ya tiene dueño, null si falló.
+ * upsert: false hace que, si dos teléfonos lo intentan a la vez, solo uno gane.
+ */
+export async function reclamarPanel(): Promise<{ clave: string } | 'tomado' | null> {
+  const db = await almacen();
+  if (!db) return null;
+  const clave = newToken();
+  const { error } = await db.storage
+    .from(BUCKET)
+    .upload(LLAVE_PANEL, JSON.stringify({ hash: sha256(clave), creada: new Date().toISOString() }), {
+      upsert: false,
+      contentType: 'application/json',
+    });
+  if (!error) return { clave };
+  // Ya existe el archivo: alguien ya reclamó el panel.
+  if (/exist|duplicate/i.test(error.message) || (await leerJson(db, LLAVE_PANEL))) return 'tomado';
+  return null;
 }

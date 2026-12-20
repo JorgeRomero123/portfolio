@@ -5,6 +5,31 @@ import { CATEGORIAS, type Categoria } from './categorias';
 import { DISPLAY, FONDOS } from './estilo';
 
 // Panel de Jorge: arma la boleta (quién va nominada en cada categoría) y ve los resultados.
+// No hay login: el panel abre con una clave secreta que el servidor da la primera vez que
+// alguien lo abre. Se guarda en este teléfono y viaja en el link (?clave=...).
+const LLAVE_CLAVE = 'posada-primas-2026:clave-panel';
+
+function claveInicial(): string | null {
+  const deLink = new URLSearchParams(window.location.search).get('clave');
+  if (deLink) return deLink;
+  try {
+    return localStorage.getItem(LLAVE_CLAVE);
+  } catch {
+    return null;
+  }
+}
+
+// Una sola petición para reclamar el panel aunque el efecto corra dos veces.
+let reclamo: Promise<Response> | null = null;
+
+function recordarClave(clave: string) {
+  try {
+    localStorage.setItem(LLAVE_CLAVE, clave);
+  } catch {}
+  const url = new URL(window.location.href);
+  url.searchParams.set('clave', clave);
+  window.history.replaceState(null, '', url);
+}
 
 type Datos = {
   nominadas: Record<string, string[]>;
@@ -20,21 +45,64 @@ export default function PanelAdmin() {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [verResultados, setVerResultados] = useState(true);
-  const [copiado, setCopiado] = useState(false);
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const [clave, setClave] = useState<string | null>(null);
+  const [recienCreada, setRecienCreada] = useState(false);
+  const [sinClave, setSinClave] = useState(false);
+
+  const pedir = useCallback(
+    (metodo: 'GET' | 'POST' | 'DELETE', body?: unknown) =>
+      fetch('/api/posada-primas/admin', {
+        method: metodo,
+        cache: 'no-store',
+        headers: { 'x-posada-clave': clave ?? '', ...(body ? { 'content-type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      }),
+    [clave],
+  );
+
+  // Busca la clave en el link o en este teléfono; si no hay ninguna, intenta reclamar el panel.
+  useEffect(() => {
+    const encontrada = claveInicial();
+    if (encontrada) {
+      recordarClave(encontrada);
+      setClave(encontrada);
+      return;
+    }
+    reclamo ??= fetch('/api/posada-primas/panel', { method: 'POST' });
+    reclamo
+      .then(async (r) => {
+        if (r.status === 409) return setSinClave(true);
+        if (!r.ok) {
+          reclamo = null;
+          throw new Error();
+        }
+        const { clave: nueva } = (await r.clone().json()) as { clave: string };
+        recordarClave(nueva);
+        setRecienCreada(true);
+        setClave(nueva);
+      })
+      .catch(() => setError('No pude abrir el panel. Intenta otra vez en un momento.'));
+  }, []);
 
   const cargar = useCallback(async () => {
+    if (!clave) return;
     try {
-      const r = await fetch('/api/posada-primas/admin', { cache: 'no-store' });
-      if (r.status === 401) throw new Error('Tu sesión de admin se cerró. Vuelve a entrar.');
+      const r = await pedir('GET');
+      if (r.status === 401) {
+        setSinClave(true);
+        return;
+      }
       if (!r.ok) throw new Error('No pude leer la votación. Intenta otra vez en un momento.');
       setDatos(await r.json());
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Algo falló.');
     }
-  }, []);
+  }, [clave, pedir]);
 
   useEffect(() => {
+    if (!clave) return;
     // Primera carga y luego cada 15 s, para ver los votos entrar.
     const primera = setTimeout(cargar, 0);
     const cada = setInterval(cargar, 15_000);
@@ -42,16 +110,12 @@ export default function PanelAdmin() {
       clearTimeout(primera);
       clearInterval(cada);
     };
-  }, [cargar]);
+  }, [cargar, clave]);
 
   async function cambiar(accion: 'nominar' | 'quitar', categoria: string, persona: string) {
     setOcupado(true);
     try {
-      const r = await fetch('/api/posada-primas/admin', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ accion, categoria, persona }),
-      });
+      const r = await pedir('POST', { accion, categoria, persona });
       if (!r.ok) throw new Error('No se guardó el cambio. Intenta otra vez.');
       await cargar();
     } catch (e) {
@@ -64,21 +128,37 @@ export default function PanelAdmin() {
   async function borrarVotos() {
     if (!window.confirm('¿Borrar TODOS los votos? Las nominadas se quedan. Útil para limpiar tus pruebas.')) return;
     setOcupado(true);
-    const r = await fetch('/api/posada-primas/admin', { method: 'DELETE' });
+    const r = await pedir('DELETE');
     if (!r.ok) setError('No se pudieron borrar los votos.');
     await cargar();
     setOcupado(false);
   }
 
-  async function copiarLink() {
-    const link = `${window.location.origin}/posada-primas-2026`;
+  async function copiar(cual: 'boleta' | 'panel') {
+    const link =
+      cual === 'boleta'
+        ? `${window.location.origin}/posada-primas-2026`
+        : `${window.location.origin}/posada-primas-2026/panel?clave=${encodeURIComponent(clave ?? '')}`;
     try {
       await navigator.clipboard.writeText(link);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2000);
+      setCopiado(cual);
+      setTimeout(() => setCopiado(null), 2000);
     } catch {
       window.prompt('Copia este link:', link);
     }
+  }
+
+  if (sinClave) {
+    return (
+      <section className="rounded-lg border-[3px] border-[#1B1B1B] bg-[#FFF9EF] p-5 text-center shadow-[4px_4px_0_#1B1B1B]">
+        <h2 className="text-2xl font-bold" style={DISPLAY}>
+          Este panel es privado
+        </h2>
+        <p className="mt-2 text-lg leading-snug">
+          Ábrelo con el link secreto que te dio la primera vez, o desde el teléfono donde lo abriste.
+        </p>
+      </section>
+    );
   }
 
   if (!datos) {
@@ -100,6 +180,21 @@ export default function PanelAdmin() {
         </p>
       )}
 
+      {recienCreada && (
+        <section className="rounded-lg border-[3px] border-[#1B1B1B] bg-[#FBE7B5] p-4 shadow-[4px_4px_0_#1B1B1B]">
+          <h2 className="text-xl font-bold" style={DISPLAY}>
+            🔑 Este panel ya es tuyo
+          </h2>
+          <p className="mt-1 text-base leading-snug">
+            Este teléfono ya lo recuerda. Para abrirlo en otro lado, guarda el link del panel: es tu llave, no se lo
+            mandes a las demás.
+          </p>
+          <button type="button" onClick={() => copiar('panel')} className={`${BOTON} mt-3 bg-white`} style={DISPLAY}>
+            {copiado === 'panel' ? '¡Copiado!' : 'Copiar link del panel'}
+          </button>
+        </section>
+      )}
+
       <section className="rounded-lg border-[3px] border-[#1B1B1B] bg-[#FFF9EF] p-4 shadow-[4px_4px_0_#1B1B1B]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -108,8 +203,8 @@ export default function PanelAdmin() {
             </p>
             <p className="text-sm opacity-70">Se actualiza solo cada 15 segundos.</p>
           </div>
-          <button type="button" onClick={copiarLink} className={`${BOTON} bg-[#3F8F45] text-white`} style={DISPLAY}>
-            {copiado ? '¡Copiado!' : 'Copiar link para votar'}
+          <button type="button" onClick={() => copiar('boleta')} className={`${BOTON} bg-[#3F8F45] text-white`} style={DISPLAY}>
+            {copiado === 'boleta' ? '¡Copiado!' : 'Copiar link para votar'}
           </button>
         </div>
         {datos.votantes.length > 0 && (
@@ -142,7 +237,12 @@ export default function PanelAdmin() {
         />
       ))}
 
-      <div className="text-center">
+      <div className="flex flex-col items-center gap-3">
+        {!recienCreada && (
+          <button type="button" onClick={() => copiar('panel')} className={`${BOTON} bg-white`} style={DISPLAY}>
+            {copiado === 'panel' ? '¡Copiado!' : 'Copiar link secreto del panel'}
+          </button>
+        )}
         <button type="button" onClick={borrarVotos} disabled={ocupado} className={`${BOTON} bg-white text-[#B3261E]`} style={DISPLAY}>
           Borrar todos los votos
         </button>
