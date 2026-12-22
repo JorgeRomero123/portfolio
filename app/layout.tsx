@@ -57,7 +57,9 @@ export default async function RootLayout({
   const isHome = pathname === '/';
   // The projector output is a fullscreen black canvas with no site chrome.
   const isProjectorOutput = pathname.startsWith('/tools/projection-mapper/output');
-  const bareLayout = isAdminRoute || isHome || isProjectorOutput;
+  // Blend In covers the screen with its own sheet, for players arriving from an invite link.
+  const isBlendIn = pathname === '/blend-in' || pathname.startsWith('/blend-in/');
+  const bareLayout = isAdminRoute || isHome || isProjectorOutput || isBlendIn;
 
   return (
     <html lang="en" className={isHome ? 'bg-[#F4EDE1]' : 'bg-gray-50'}>

@@ -52,6 +52,7 @@ export const TOOL_CATEGORIES: { label: string; tools: Tool[] }[] = [
       { name: 'Mi Rutina', description: 'Rutina diaria con racha, niveles y modo depa o parque', href: '/tools/exercise-routine', icon: '💪', color: 'from-emerald-500 to-teal-600' },
       { name: 'Projection Mapper', description: 'Haunt your house with a cheap projector, mapped from your phone', href: '/tools/projection-mapper', icon: '👻', color: 'from-emerald-500 to-teal-600' },
       { name: 'Quehaceres del Depa', description: 'Chore tracker with email reminders', href: '/tools/quehaceres', icon: '🧹', color: 'from-emerald-500 to-teal-600' },
+      { name: 'Blend In', description: 'Bluffing word game for 3 to 10 friends: host a room, share the link', href: '/blend-in', icon: '🦎', color: 'from-emerald-500 to-teal-600' },
       { name: 'Once Ideal', description: 'Card game: manage Spurs through a 10-match season with a deck of tactics', href: '/games/once-ideal.html', icon: '⚽', color: 'from-emerald-500 to-teal-600' },
       { name: 'Náufrago', description: 'Solo deck-building card game: survive the island, sink two pirate ships', href: '/games/naufrago.html', icon: '🏝️', color: 'from-emerald-500 to-teal-600' },
     ],
